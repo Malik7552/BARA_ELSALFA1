@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Impostor Game</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:800px;margin:auto;padding:20px;text-align:center}
+input,button,select{padding:10px;margin:5px}
+.card{border:1px solid #ccc;padding:15px;margin:10px;border-radius:10px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>🎭 Impostor Game</h1>
+
+<div id="setup">
+<h3>Players (3-7)</h3>
+<div id="players"></div>
+<button onclick="addPlayer()">Add Player</button>
+<button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="game" class="hidden"></div>
+
+<script>
+let playerCount=3;
+const words=["Pizza","Roblox","School","Football","Beach","Computer","Dragon","Camera","Chocolate","Mountain"];
+let players=[], word="", impostor=-1, currentCard=0, votes={};
+
+function renderInputs(){
+  let d=document.getElementById("players");
+  d.innerHTML="";
+  for(let i=0;i<playerCount;i++){
+    d.innerHTML += `<input placeholder="Player ${i+1}"><br>`;
+  }
+}
+renderInputs();
+
+function addPlayer(){
+ if(playerCount<7){ playerCount++; renderInputs(); }
+}
+
+function startGame(){
+ players=[...document.querySelectorAll("#players input")].map(x=>x.value.trim()).filter(Boolean);
+ if(players.length<3){ alert("Enter at least 3 players"); return; }
+
+ word=words[Math.floor(Math.random()*words.length)];
+ impostor=Math.floor(Math.random()*players.length);
+
+ document.getElementById("setup").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ showCard();
+}
+
+function showCard(){
+ let g=document.getElementById("game");
+
+ if(currentCard>=players.length){
+   startQuestions();
+   return;
+ }
+
+ g.innerHTML=`
+ <div class="card">
+ <h2>Pass phone to ${players[currentCard]}</h2>
+ <button onclick="revealCard()">Reveal</button>
+ </div>`;
+}
+
+function revealCard(){
+ let g=document.getElementById("game");
+ let msg=currentCard===impostor ? "🚨 You are the IMPOSTOR!" : "📝 Word: "+word;
+
+ g.innerHTML=`
+ <div class="card">
+ <h2>${players[currentCard]}</h2>
+ <p>${msg}</p>
+ <button onclick="nextCard()">Hide & Continue</button>
+ </div>`;
+}
+
+function nextCard(){
+ currentCard++;
+ showCard();
+}
+
+function startQuestions(){
+ let g=document.getElementById("game");
+ let rounds=[];
+
+ for(let i=0;i<players.length;i++){
+   let asker=players[Math.floor(Math.random()*players.length)];
+   let target=players[Math.floor(Math.random()*players.length)];
+   while(target===asker){
+      target=players[Math.floor(Math.random()*players.length)];
+   }
+   rounds.push(`<li>${asker} asks ${target}</li>`);
+ }
+
+ g.innerHTML=`
+ <div class="card">
+ <h2>Question Round</h2>
+ <ul style="text-align:left">${rounds.join("")}</ul>
+ <button onclick="startVoting()">Start Voting</button>
+ </div>`;
+}
+
+function startVoting(){
+ let g=document.getElementById("game");
+
+ let options=players.map(p=>`<option>${p}</option>`).join("");
+
+ let html="<h2>Voting</h2>";
+ players.forEach((p,i)=>{
+   html += `${p}: <select id="v${i}">${options}</select><br>`;
+ });
+
+ html += `<button onclick="countVotes()">Finish Voting</button>`;
+ g.innerHTML=html;
+}
+
+function countVotes(){
+ votes={};
+
+ players.forEach((p,i)=>{
+   let voted=document.getElementById("v"+i).value;
+   votes[voted]=(votes[voted]||0)+1;
+ });
+
+ let out=Object.keys(votes).reduce((a,b)=>votes[a]>votes[b]?a:b);
+
+ if(players.indexOf(out)!==impostor){
+   endGame("🎭 Impostor Wins! Players voted the wrong person.");
+ }else{
+   let guess=prompt("Impostor was caught! Guess the word:");
+   if(guess && guess.toLowerCase()===word.toLowerCase()){
+      endGame("🎭 Impostor guessed correctly and wins!");
+   }else{
+      endGame("🏆 Players Win! The word was: "+word);
+   }
+ }
+}
+
+function endGame(msg){
+ document.getElementById("game").innerHTML=`
+ <div class="card">
+ <h2>${msg}</h2>
+ <button onclick="location.reload()">Play Again</button>
+ </div>`;
+}
+</script>
+</body>
+</html>
